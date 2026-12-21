@@ -1,4 +1,4 @@
-/** DEV-only demo payloads. Gated by callers with import.meta.env.DEV. */
+/** Demo payloads for the public "Try the demo" mode (see demoMode.js). */
 
 import { EXPENSE_CATEGORIES, todayISO, shiftISO } from './format'
 import { currentMonthKey, prevMonthKey } from './insights'

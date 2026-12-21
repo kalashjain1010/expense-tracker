@@ -93,7 +93,7 @@ export function monthLabelFromKey(key) {
   // key: YYYY-MM
   const [y, m] = key.split('-').map(Number)
   const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-  return `${names[m - 1]} ${String(y).slice(2)}`
+  return `${names[m - 1]} ’${String(y).slice(2)}`
 }
 
 /** Every YYYY-MM from `fromKey` through the current month (newest first). */

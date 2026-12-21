@@ -9,6 +9,7 @@ import ExpensePage from './pages/ExpensePage'
 import IncomePage from './pages/IncomePage'
 import LoginPage from './pages/LoginPage'
 import { AuthProvider, useAuth } from './lib/auth'
+import { isDemo } from './lib/demoMode'
 import { cachePinUser, didSkipPinSetup, getCachedPinUser, isUnlocked } from './lib/pinLock'
 
 // recharts only lives on the dashboard; keep it out of the login / entry bundle
@@ -40,7 +41,7 @@ function Guard({ children }) {
       setGate(isUnlocked(user.id) ? 'open' : 'lock')
       return
     }
-    if (didSkipPinSetup(user.id)) {
+    if (isDemo() || didSkipPinSetup(user.id)) {
       setGate('open')
       return
     }

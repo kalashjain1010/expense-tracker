@@ -3,7 +3,9 @@ import { Link, NavLink, Outlet } from 'react-router-dom'
 import { prefetchTodayEntries } from '../hooks/useKharchaData'
 import { useIsDesktop } from '../hooks/useIsMobile'
 import { useSwipeTabs } from '../hooks/useSwipeTabs'
+import { loginUrl } from '../lib/api'
 import { useAuth } from '../lib/auth'
+import { clearDemo, exitDemo, isDemo } from '../lib/demoMode'
 import { lockApp } from '../lib/pinLock'
 import { getLayoutMode, setLayoutMode } from '../lib/prefs'
 import { getTheme, toggleTheme } from '../lib/theme'
@@ -189,7 +191,9 @@ export default function AppShell() {
     </button>
   )
 
-  const lockBtn = user?.hasPin ? (
+  const demo = isDemo()
+
+  const lockBtn = demo ? null : user?.hasPin ? (
     <button
       type="button"
       className="lock-toggle"
@@ -227,9 +231,9 @@ export default function AppShell() {
     <button
       type="button"
       className="lock-toggle"
-      onClick={() => setConfirmOut(true)}
-      aria-label="Sign out"
-      title="Sign out"
+      onClick={() => (demo ? exitDemo() : setConfirmOut(true))}
+      aria-label={demo ? 'Exit demo' : 'Sign out'}
+      title={demo ? 'Exit demo' : 'Sign out'}
     >
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
         <path
@@ -279,7 +283,7 @@ export default function AppShell() {
           <button type="button" className="side-nav-tool" onClick={handleTheme}>
             {theme === 'dark' ? 'Light mode' : 'Dark mode'}
           </button>
-          {user?.hasPin ? (
+          {demo ? null : user?.hasPin ? (
             <button type="button" className="side-nav-tool" onClick={() => lockApp(user.id)}>
               Lock
             </button>
@@ -288,8 +292,12 @@ export default function AppShell() {
               Set PIN
             </button>
           )}
-          <button type="button" className="side-nav-tool" onClick={() => setConfirmOut(true)}>
-            Sign out
+          <button
+            type="button"
+            className="side-nav-tool"
+            onClick={() => (demo ? exitDemo() : setConfirmOut(true))}
+          >
+            {demo ? 'Exit demo' : 'Sign out'}
           </button>
         </div>
       </aside>
@@ -329,7 +337,18 @@ export default function AppShell() {
           </div>
         </header>
 
-        <OfflineBanner />
+        {demo ? (
+          <div className="demo-banner" role="status">
+            <span>
+              <strong>Demo</strong> — sample numbers, nothing is saved.
+            </span>
+            <a className="demo-banner-cta" href={loginUrl() || '/auth/google'} onClick={clearDemo}>
+              Use my own sheet
+            </a>
+          </div>
+        ) : (
+          <OfflineBanner />
+        )}
 
         <main className="main main-swipe-host">
           <div className="main-swipe-pane" ref={swipeTabsRef}>

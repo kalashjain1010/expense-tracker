@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { fetchMe, loginUrl, logout as apiLogout, polishSheet } from './api'
 import { DEMO_USER } from './demoData'
+import { isDemo } from './demoMode'
 import { cachePinUser, clearPinSession } from './pinLock'
 import { clearAllCaches } from './queryCache'
 
@@ -12,16 +13,13 @@ const AuthContext = createContext({
   refresh: async () => {},
 })
 
-const DEMO_UI = import.meta.env.DEV && import.meta.env.VITE_DEMO_UI === '1'
-
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
 
   async function refresh() {
-    if (import.meta.env.DEV && import.meta.env.VITE_DEMO_UI === '1') {
+    if (isDemo()) {
       setUser(DEMO_USER)
-      cachePinUser(DEMO_USER)
       setLoading(false)
       return
     }
@@ -46,9 +44,8 @@ export function AuthProvider({ children }) {
   }, [])
 
   function login() {
-    if (DEMO_UI) {
+    if (isDemo()) {
       setUser(DEMO_USER)
-      cachePinUser(DEMO_USER)
       return
     }
     window.location.href = loginUrl()
@@ -56,7 +53,7 @@ export function AuthProvider({ children }) {
 
   async function logout() {
     const uid = user?.id
-    if (!DEMO_UI) {
+    if (!isDemo()) {
       try {
         await apiLogout()
       } catch {

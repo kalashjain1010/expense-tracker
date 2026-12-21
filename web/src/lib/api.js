@@ -1,4 +1,5 @@
 import { demoEntry, demoMonthDetail, demoSummary } from './demoData'
+import { isDemo } from './demoMode'
 import { isFutureISO } from './format'
 import { enqueueWrite, shouldQueueError } from './offlineQueue'
 import { invalidateAfterWrite } from './queryCache'
@@ -60,21 +61,21 @@ export async function clearPin(pin) {
 }
 
 export async function fetchSummary() {
-  if (import.meta.env.DEV && import.meta.env.VITE_DEMO_UI === '1') {
+  if (isDemo()) {
     return demoSummary()
   }
   return api('/api/summary')
 }
 
 export async function fetchMonthDetail(month) {
-  if (import.meta.env.DEV && import.meta.env.VITE_DEMO_UI === '1') {
+  if (isDemo()) {
     return demoMonthDetail(month)
   }
   return api(`/api/month?month=${encodeURIComponent(month)}`)
 }
 
 export async function fetchEntry(type, date) {
-  if (import.meta.env.DEV && import.meta.env.VITE_DEMO_UI === '1') {
+  if (isDemo()) {
     return demoEntry(type, date)
   }
   return api(`/api/entry?type=${encodeURIComponent(type)}&date=${encodeURIComponent(date)}`)
@@ -97,7 +98,7 @@ export async function addExpense(payload, { allowQueue = true } = {}) {
     categories,
     note: payload.note || '',
   }
-  if (import.meta.env.DEV && import.meta.env.VITE_DEMO_UI === '1') {
+  if (isDemo()) {
     const data = { ...optimistic, demo: true, updated: false }
     invalidateAfterWrite({ type: 'expense', date: payload.date, entryPatch: data })
     return data
@@ -140,7 +141,7 @@ export async function addIncome(payload, { allowQueue = true } = {}) {
     mummy: partner,
     source: payload.source || '',
   }
-  if (import.meta.env.DEV && import.meta.env.VITE_DEMO_UI === '1') {
+  if (isDemo()) {
     const data = { ...optimistic, demo: true, updated: false }
     invalidateAfterWrite({ type: 'income', date: payload.date, entryPatch: data })
     return data
@@ -177,7 +178,7 @@ export async function addCreditCard(payload, { allowQueue = true } = {}) {
     total: payload.total,
     items: payload.items || '',
   }
-  if (import.meta.env.DEV && import.meta.env.VITE_DEMO_UI === '1') {
+  if (isDemo()) {
     const data = { ...optimistic, demo: true, updated: false }
     invalidateAfterWrite({ type: 'credit', date: payload.date, entryPatch: data })
     return data
