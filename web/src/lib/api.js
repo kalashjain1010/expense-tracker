@@ -203,6 +203,17 @@ export async function addCreditCard(payload, { allowQueue = true } = {}) {
   }
 }
 
+/** Turn "250 swiggy, 40 metro" into category amounts; never writes to the sheet. */
+export async function parseQuickAdd(text) {
+  return api('/api/assist/parse', { method: 'POST', body: JSON.stringify({ text }) })
+}
+
+/** AI tips from month aggregates only (see server/src/assistant.js). */
+export async function fetchAiTips(facts) {
+  if (isDemo()) throw new Error('Sign in with Google to get AI tips')
+  return api('/api/assist/tips', { method: 'POST', body: JSON.stringify(facts) })
+}
+
 export async function polishSheet() {
   return api('/api/sheet/style', { method: 'POST' })
 }

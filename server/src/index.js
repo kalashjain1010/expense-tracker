@@ -15,12 +15,14 @@ import {
   oauthConfigured,
   resolveMobileAppReturnTo,
 } from './auth.js'
+import { monthTips, parseQuickAddWithAi } from './assistant.js'
 import { clearUserPin, deleteSession, getSession, setUserPinHash, setUserSpreadsheet } from './db.js'
 import {
   alreadyImported,
   mergeImportIntoEntry,
   suggestCategoryWithAi,
 } from './importSuggest.js'
+import { geminiKey, takeAiCredit } from './gemini.js'
 import {
   addCreditCard,
   addExpense,
@@ -104,6 +106,7 @@ function publicUser(row) {
     spreadsheetId: row.spreadsheet_id,
     spreadsheetUrl: row.spreadsheet_url,
     hasPin: Boolean(row.pin_hash),
+    aiEnabled: Boolean(geminiKey()),
   }
 }
 
@@ -503,6 +506,39 @@ app.post('/api/expense/import', requireUser, (req, res) =>
     return { ...result, merged: Boolean(existing?.found), note: merged.note }
   }),
 )
+
+/**
+ * "250 swiggy, 40 metro" → category amounts for the Spend form (nothing is saved here).
+ * Rules work for everyone (incl. demo); Gemini only refines unknown items for signed-in users.
+ */
+app.post('/api/assist/parse', async (req, res) => {
+  try {
+    const text = String(req.body?.text || '').slice(0, 500)
+    if (!text.trim()) return res.status(400).json({ ok: false, error: 'Type something like “250 swiggy, 40 metro”' })
+    const sid = sessionIdFromRequest(req)
+    const user = sid ? await getSession(sid).catch(() => null) : null
+    const useAi = Boolean(user && geminiKey() && takeAiCredit(user.google_id, 'parse', 60))
+    res.json({ ok: true, data: await parseQuickAddWithAi(text, { useAi }) })
+  } catch (err) {
+    console.error(err)
+    res.status(500).json({ ok: false, error: 'Could not read that' })
+  }
+})
+
+/** Three short tips from month aggregates only (no notes or merchants leave the server). */
+app.post('/api/assist/tips', requireUser, async (req, res) => {
+  try {
+    if (!geminiKey()) return res.status(503).json({ ok: false, error: 'AI tips are not set up on this server' })
+    if (!takeAiCredit(req.user.google_id, 'tips', 10)) {
+      return res.status(429).json({ ok: false, error: 'Daily AI tip limit reached — try again tomorrow' })
+    }
+    const data = await monthTips(req.body)
+    if (!data.tips.length) return res.status(503).json({ ok: false, error: 'AI is busy right now — try again in a minute' })
+    res.json({ ok: true, data })
+  } catch (err) {
+    res.status(400).json({ ok: false, error: err.message || 'Bad request' })
+  }
+})
 
 app.post('/api/sheet/style', requireUser, (req, res) =>
   withSheets(req, res, (auth, id) => styleSpreadsheet(auth, id)),

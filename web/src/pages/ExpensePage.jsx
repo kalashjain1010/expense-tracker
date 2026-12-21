@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { addExpense } from '../lib/api'
+import { addExpense, parseQuickAdd } from '../lib/api'
 import { useEntry } from '../hooks/useKharchaData'
 import DateField from '../components/DateField'
 import EntryModeBanner from '../components/EntryModeBanner'
@@ -9,7 +9,7 @@ import ModeSwitch from '../components/ModeSwitch'
 import MonthTotalChip from '../components/MonthTotalChip'
 import QuickAmounts from '../components/QuickAmounts'
 import TabMonthView from '../components/TabMonthView'
-import { CategoryIcon } from '../components/TypeIcons'
+import { CategoryIcon, IconSparkle } from '../components/TypeIcons'
 import {
   CATEGORY_LABELS,
   EXPENSE_CATEGORIES,
@@ -68,6 +68,8 @@ export default function ExpensePage() {
   const [pins, setPins] = useState(() => getPinnedCategories())
   const [focusCat, setFocusCat] = useState(() => orderedCategories()[0] || EXPENSE_CATEGORIES[0])
   const [noteHints, setNoteHints] = useState(() => getRecentNotes())
+  const [quickText, setQuickText] = useState('')
+  const [quick, setQuick] = useState({ parsing: false, items: null, skipped: [], error: '' })
   const { data: existing, loading, refreshing, error: loadError } = useEntry('expense', date)
 
   useEffect(() => {
@@ -114,6 +116,31 @@ export default function ExpensePage() {
   function addToFocused(amount) {
     const cur = Number(categories[focusCat]) || 0
     setCat(focusCat, String(cur + amount))
+  }
+
+  async function onQuickFill() {
+    const text = quickText.trim()
+    if (!text) return
+    setQuick({ parsing: true, items: null, skipped: [], error: '' })
+    try {
+      const data = await parseQuickAdd(text)
+      if (!data.items.length) {
+        setQuick({ parsing: false, items: null, skipped: [], error: 'No amounts found — try “250 swiggy, 40 metro”.' })
+        return
+      }
+      setCategories((prev) => {
+        const next = { ...prev }
+        Object.entries(data.categories).forEach(([c, v]) => {
+          if (c in next) next[c] = String(Math.round(((Number(next[c]) || 0) + v) * 100) / 100)
+        })
+        return next
+      })
+      setNote((prev) => (prev.trim() ? `${prev.trim()}, ${data.note}` : data.note))
+      setQuickText('')
+      setQuick({ parsing: false, items: data.items, skipped: data.skipped, error: '' })
+    } catch (err) {
+      setQuick({ parsing: false, items: null, skipped: [], error: err.message || 'Could not read that' })
+    }
   }
 
   function onPin(category) {
@@ -188,6 +215,57 @@ export default function ExpensePage() {
           label="spend"
         />
 
+        <div className="quick-type">
+          <label className="field-label" htmlFor="quick-type">
+            <IconSparkle size={12} /> Type what you spent
+          </label>
+          <div className="quick-type-row">
+            <input
+              id="quick-type"
+              type="text"
+              autoComplete="off"
+              enterKeyHint="done"
+              maxLength={500}
+              placeholder="250 swiggy, 40 metro, 1.2k electricity"
+              value={quickText}
+              disabled={busy || quick.parsing}
+              onChange={(e) => setQuickText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  onQuickFill()
+                }
+              }}
+            />
+            <button
+              type="button"
+              className="btn ghost quick-type-btn"
+              disabled={busy || quick.parsing || !quickText.trim()}
+              onClick={onQuickFill}
+            >
+              {quick.parsing ? 'Reading…' : 'Fill'}
+            </button>
+          </div>
+          <div aria-live="polite">
+            {quick.items ? (
+              <p className="quick-type-result">
+                Added{' '}
+                {quick.items.map((it, i) => (
+                  <span key={i} className={`quick-chip ${it.category === 'others' ? 'is-unsure' : ''}`}>
+                    {it.source === 'ai' ? <IconSparkle size={10} /> : null}
+                    {it.label || 'Item'} {formatINR(it.amount)} → {CATEGORY_LABELS[it.category] || it.category}
+                  </span>
+                ))}
+                {quick.skipped.length ? (
+                  <span className="muted"> · Skipped “{quick.skipped.join('”, “')}” (no amount)</span>
+                ) : null}
+                <span className="muted"> · Check and Save.</span>
+              </p>
+            ) : null}
+            {quick.error ? <p className="quick-type-result is-error">{quick.error}</p> : null}
+          </div>
+        </div>
+
         <QuickAmounts
           disabled={busy}
           label={`Quick add → ${CATEGORY_LABELS[focusCat] || focusCat}`}
@@ -226,6 +304,7 @@ export default function ExpensePage() {
                   min="0"
                   step="1"
                   placeholder="—"
+                  aria-label={`${CATEGORY_LABELS[c] || c} amount`}
                   value={categories[c]}
                   disabled={busy}
                   onFocus={() => setFocusCat(c)}

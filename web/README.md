@@ -7,7 +7,7 @@ Sheet: [Copy of Daily kharcha nEw test](https://docs.google.com/spreadsheets/d/1
 ## Features
 
 - **Spend** — date (defaults to today), categories (Food, Groceries, Investments, Wants, Travel, needs, Rent & utils, others), optional note → writes `daily Kharcha`
-- **Income** — Kalash / Mummy / Source → writes `Income`
+- **Income** — You / Partner / Source → writes `Income`
 - **Card** — total + item breakdown → writes `Credit card spends`
 - **Home dashboard** — MTD spend, income, credit card, net; spend-by-month chart; top categories; recent activity
 - **Month banners** — when a new month starts, inserts a row like `January 2026` with a **live SUMIFS formula** in Total Amount (always up to date)

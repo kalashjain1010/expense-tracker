@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
-    "test": "node --test src/importSuggest.test.js"
+    "test": "node --test src/*.test.js"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",
