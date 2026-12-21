@@ -17,6 +17,7 @@ import {
 } from './auth.js'
 import { clearUserPin, deleteSession, getSession, setUserPinHash, setUserSpreadsheet } from './db.js'
 import {
+  alreadyImported,
   mergeImportIntoEntry,
   suggestCategoryWithAi,
 } from './importSuggest.js'
@@ -485,6 +486,9 @@ app.post('/api/expense/import', requireUser, (req, res) =>
     if (!Number.isFinite(amount) || amount <= 0) throw new Error('amount must be > 0')
 
     const existing = await getEntry(auth, id, 'expense', date)
+    if (alreadyImported(existing, body.upiRef)) {
+      return { merged: true, duplicate: true, note: existing.note }
+    }
     const noteAppend =
       body.noteAppend ||
       [body.merchant && `UPI ${body.merchant}`, `₹${amount}`, body.upiRef && `(${body.upiRef})`]
