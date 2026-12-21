@@ -20,8 +20,8 @@ export default function IncomePage() {
   const [searchParams] = useSearchParams()
   const [mode, setMode] = useState(() => (searchParams.get('view') === 'month' ? 'month' : 'log'))
   const [date, setDate] = useState(() => initialDateFromUrl(searchParams))
-  const [kalash, setKalash] = useState('')
-  const [mummy, setMummy] = useState('')
+  const [you, setYou] = useState('')
+  const [partner, setPartner] = useState('')
   const [source, setSource] = useState('')
   const [saving, setSaving] = useState(false)
   const [status, setStatus] = useState(null)
@@ -32,15 +32,15 @@ export default function IncomePage() {
     if (searchParams.get('view') === 'month') setMode('month')
   }, [searchParams])
 
-  const total = useMemo(() => (Number(kalash) || 0) + (Number(mummy) || 0), [kalash, mummy])
+  const total = useMemo(() => (Number(you) || 0) + (Number(partner) || 0), [you, partner])
   const matched = Boolean(existing && (!existing.date || existing.date === date))
   const editing = Boolean(matched && existing.found && !loading)
   const loadingEntry = loading && !matched
   const busy = saving || loadingEntry
 
   useEffect(() => {
-    setKalash('')
-    setMummy('')
+    setYou('')
+    setPartner('')
     setSource('')
     setStatus(null)
   }, [date])
@@ -50,12 +50,12 @@ export default function IncomePage() {
     if (!existing) return
     if (existing.date && existing.date !== date) return
     if (existing.found) {
-      setKalash(entryStr(existing.kalash))
-      setMummy(entryStr(existing.mummy))
+      setYou(entryStr(existing.you))
+      setPartner(entryStr(existing.partner))
       setSource(existing.source || '')
     } else {
-      setKalash('')
-      setMummy('')
+      setYou('')
+      setPartner('')
       setSource('')
     }
   }, [existing, date, loading])
@@ -67,13 +67,13 @@ export default function IncomePage() {
   async function onSubmit(e) {
     e.preventDefault()
     if (total <= 0) {
-      setStatus({ type: 'error', message: 'Enter Kalash and/or Mummy amount.' })
+      setStatus({ type: 'error', message: 'Enter your income, your partner’s, or both.' })
       return
     }
     setSaving(true)
     setStatus(null)
     try {
-      const data = await addIncome({ date, kalash, mummy, source })
+      const data = await addIncome({ date, you, partner, source })
       if (data.queued) {
         setStatus({
           type: 'ok',
@@ -98,7 +98,7 @@ export default function IncomePage() {
       <header className="page-head page-head-row">
         <div>
           <h1>{mode === 'month' ? 'Income' : editing ? 'Edit income' : 'Income'}</h1>
-          <p className="lede">{mode === 'month' ? 'This month’s days' : 'Kalash · Mummy · source'}</p>
+          <p className="lede">{mode === 'month' ? 'This month’s days' : 'You · partner · source'}</p>
         </div>
         <ModeSwitch value={mode} onChange={setMode} monthLabel="Month" />
       </header>
@@ -117,26 +117,26 @@ export default function IncomePage() {
         />
 
         <div className={`cat-grid ${loadingEntry ? 'is-dim' : ''}`}>
-          <Field label="Kalash">
+          <Field label="You">
             <input
               type="number"
               inputMode="decimal"
               min="0"
               placeholder="—"
-              value={kalash}
+              value={you}
               disabled={busy}
-              onChange={(e) => setKalash(e.target.value)}
+              onChange={(e) => setYou(e.target.value)}
             />
           </Field>
-          <Field label="Mummy">
+          <Field label="Partner">
             <input
               type="number"
               inputMode="decimal"
               min="0"
               placeholder="—"
-              value={mummy}
+              value={partner}
               disabled={busy}
-              onChange={(e) => setMummy(e.target.value)}
+              onChange={(e) => setPartner(e.target.value)}
             />
           </Field>
         </div>
