@@ -39,6 +39,7 @@ const app = express()
 const PORT = Number(process.env.PORT || 8787)
 const ORIGIN = (process.env.APP_ORIGIN || 'http://127.0.0.1:5173').replace(/\/$/, '')
 const COOKIE = 'kharcha_session'
+const STATE_COOKIE = 'kharcha_oauth_state'
 const SESSION_SECRET = process.env.SESSION_SECRET || 'dev-secret'
 const isProd = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL)
 
@@ -74,7 +75,8 @@ const layoutApplied = new Map()
 
 app.use(
   cors({
-    origin: true,
+    // Production UI is same-origin; only local dev (Vite on another port) needs CORS.
+    origin: isProd ? ORIGIN : true,
     credentials: true,
   }),
 )
@@ -227,14 +229,27 @@ app.get('/auth/google', (_req, res) => {
   if (!oauthConfigured()) {
     return res.status(503).send('Google OAuth is not configured. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.')
   }
-  res.redirect(getAuthUrl())
+  const state = randomBytes(16).toString('hex')
+  res.cookie(STATE_COOKIE, state, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: isProd,
+    path: '/auth',
+    maxAge: 1000 * 60 * 10,
+  })
+  res.redirect(getAuthUrl(undefined, state))
 })
 
 app.get('/auth/google/callback', async (req, res) => {
   const origin = publicOrigin(req)
+  const expectedState = req.cookies?.[STATE_COOKIE]
+  res.clearCookie(STATE_COOKIE, { path: '/auth', secure: isProd, sameSite: 'lax' })
   try {
     const code = req.query.code
     if (!code) throw new Error('Missing code')
+    if (!expectedState || req.query.state !== expectedState) {
+      throw new Error('Sign-in expired or was started elsewhere. Please try again.')
+    }
     const { sessionId } = await handleOAuthCallback(String(code))
     res.cookie(COOKIE, sessionId, sessionCookieOptions())
     res.redirect(`${origin}/`)
