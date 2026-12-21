@@ -2,6 +2,8 @@
 
 Personal money tracker. **Your Google Sheet, your data.**
 
+**Live:** [trackexpense.vercel.app](https://trackexpense.vercel.app) · Android SMS import: [expense-tracker-mobile](https://github.com/kalashjain1010/expense-tracker-mobile)
+
 Sign in with Google → we create a polished spreadsheet in **your** Drive → log spend, income, and card. We only store your Google id, email, refresh token, and spreadsheet id — not your money rows.
 
 ## Features
