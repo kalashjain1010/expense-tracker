@@ -11,6 +11,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
+import AssistantCard from '../components/AssistantCard'
 import BudgetCard from '../components/BudgetCard'
 import MonthDetail from '../components/MonthDetail'
 import { DashboardSkeleton } from '../components/Skeleton'
@@ -39,8 +40,8 @@ import {
   formatLongDate,
   greetingForNow,
   prevMonthKey,
-  spendPaceInsight,
 } from '../lib/insights'
+import { getMonthBudget } from '../lib/prefs'
 
 const RECENT_PATH = {
   expense: '/expense',
@@ -60,6 +61,7 @@ export default function Dashboard() {
   const [detailMonth, setDetailMonth] = useState(null)
   const [pickMonth, setPickMonth] = useState('')
   const [noteQuery, setNoteQuery] = useState('')
+  const [budget, setBudget] = useState(getMonthBudget)
   // Mobile-first: always tap/click bars (hover is awkward on phone)
   const closeDetail = useHistoryBackClose(Boolean(detailMonth), () => setDetailMonth(null))
 
@@ -136,7 +138,6 @@ export default function Dashboard() {
   const thisMonthKey = currentMonthKey()
   const lastKey = prevMonthKey(thisMonthKey)
   const lastSpend = (data.byMonth || []).find((m) => m.month === lastKey)?.spend || 0
-  const pace = spendPaceInsight(data.mtd.spend, lastSpend)
   const elapsed = daysElapsedInMonth(thisMonthKey)
   const totalDays = daysInMonth(thisMonthKey)
   const monthProgress = Math.min(100, Math.round((elapsed / totalDays) * 100))
@@ -263,17 +264,22 @@ export default function Dashboard() {
         </div>
       </section>
 
-      {pace ? (
-        <section className="noticed-card">
-          <div className="noticed-eyebrow">Noticed</div>
-          <p>
-            At this pace {monthName} lands near <strong>{formatINR(pace.pace)}</strong>
-            {pace.compareLabel ? ` — ${pace.compareLabel}` : '.'}
-          </p>
-        </section>
-      ) : null}
+      <AssistantCard
+        aiEnabled={Boolean(user?.aiEnabled)}
+        categoryLabels={CATEGORY_LABELS}
+        facts={{
+          month: thisMonthKey,
+          daysElapsed: elapsed,
+          daysInMonth: totalDays,
+          spend: data.mtd.spend,
+          income: data.mtd.income,
+          lastMonthSpend: lastSpend,
+          budget,
+          topCategories: (data.topCategoriesMtd || []).slice(0, 6),
+        }}
+      />
 
-      <BudgetCard spent={data.mtd.spend} />
+      <BudgetCard spent={data.mtd.spend} onChange={setBudget} />
 
       <section className="panel soft-panel panel-chart">
         <div className="panel-head">

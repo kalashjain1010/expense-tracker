@@ -4,12 +4,12 @@ import { enterDemo } from '../lib/demoMode'
 
 const features = [
   {
-    title: 'Log in three taps',
-    body: 'Amount, category, done. Spend, income, and card bills each get their own tab.',
+    title: 'Type it like a text',
+    body: 'Write “250 swiggy, 40 metro” and the categories fill themselves. Review, then save.',
   },
   {
     title: 'See where the month is heading',
-    body: 'Month-to-date totals, a pace projection, a soft budget, and charts by category.',
+    body: 'A monthly check-in on pace, budget, and savings, plus optional free AI tips.',
   },
   {
     title: 'Works offline',
@@ -21,7 +21,7 @@ const features = [
   },
   {
     title: 'PIN lock',
-    body: 'Add a 4-digit app PIN so a borrowed phone does not show your spending.',
+    body: 'Add a 6-digit app PIN so a borrowed phone does not show your spending.',
   },
   {
     title: 'A real spreadsheet',

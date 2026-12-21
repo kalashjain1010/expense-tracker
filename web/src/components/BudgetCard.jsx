@@ -3,7 +3,7 @@ import { formatINR } from '../lib/format'
 import { getMonthBudget, setMonthBudget } from '../lib/prefs'
 
 /** Soft monthly spend goal stored on-device (not in the sheet). */
-export default function BudgetCard({ spent = 0 }) {
+export default function BudgetCard({ spent = 0, onChange }) {
   const [budget, setBudget] = useState(() => getMonthBudget())
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(() => (budget ? String(budget) : ''))
@@ -20,6 +20,7 @@ export default function BudgetCard({ spent = 0 }) {
   function save() {
     const next = setMonthBudget(draft)
     setBudget(next)
+    onChange?.(next)
     setEditing(false)
   }
 
