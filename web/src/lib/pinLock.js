@@ -1,5 +1,7 @@
 /** Per-user unlock flag for the current browser tab only (PIN itself lives in DB). */
 
+import { isDemo } from './demoMode'
+
 const PIN_USER_CACHE = 'expense_pin_user_v1'
 
 function unlockKey(userId) {
@@ -12,7 +14,8 @@ function skipKey(userId) {
 
 /** Remember last user + hasPin so the lock screen can render on first paint (before /api/me). */
 export function cachePinUser(user) {
-  if (!user?.id) return
+  // demo must not overwrite a real user's cached PIN state
+  if (!user?.id || isDemo()) return
   try {
     localStorage.setItem(
       PIN_USER_CACHE,

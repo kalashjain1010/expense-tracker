@@ -125,6 +125,14 @@ Reply with ONLY the category key.`
   }
 }
 
+/** True if this UPI/txn ref was already merged into the day's note (imports write it as "(ref)"). */
+export function alreadyImported(existing, upiRef) {
+  const ref = String(upiRef || '').trim()
+  // short refs could match unrelated note text
+  if (ref.length < 6 || !existing?.found) return false
+  return String(existing.note || '').includes(`(${ref})`)
+}
+
 /**
  * Merge a confirmed import into an existing day entry (or create fresh maps).
  */

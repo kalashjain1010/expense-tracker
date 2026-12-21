@@ -1,15 +1,19 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import AppShell from './components/AppShell'
 import LockScreen from './components/LockScreen'
 import PinSetup from './components/PinSetup'
+import { DashboardSkeleton } from './components/Skeleton'
 import CreditPage from './pages/CreditPage'
-import Dashboard from './pages/Dashboard'
 import ExpensePage from './pages/ExpensePage'
 import IncomePage from './pages/IncomePage'
 import LoginPage from './pages/LoginPage'
 import { AuthProvider, useAuth } from './lib/auth'
+import { isDemo } from './lib/demoMode'
 import { cachePinUser, didSkipPinSetup, getCachedPinUser, isUnlocked } from './lib/pinLock'
+
+// recharts only lives on the dashboard; keep it out of the login / entry bundle
+const Dashboard = lazy(() => import('./pages/Dashboard'))
 
 function initialGate() {
   const cached = getCachedPinUser()
@@ -37,7 +41,7 @@ function Guard({ children }) {
       setGate(isUnlocked(user.id) ? 'open' : 'lock')
       return
     }
-    if (didSkipPinSetup(user.id)) {
+    if (isDemo() || didSkipPinSetup(user.id)) {
       setGate('open')
       return
     }
@@ -92,7 +96,14 @@ function AppRoutes() {
       <BrowserRouter>
         <Routes>
           <Route element={<AppShell />}>
-            <Route index element={<Dashboard />} />
+            <Route
+              index
+              element={
+                <Suspense fallback={<DashboardSkeleton />}>
+                  <Dashboard />
+                </Suspense>
+              }
+            />
             <Route path="expense" element={<ExpensePage />} />
             <Route path="income" element={<IncomePage />} />
             <Route path="credit" element={<CreditPage />} />
