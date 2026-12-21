@@ -1,4 +1,5 @@
 import { google } from 'googleapis'
+import { parseAmount, textCell } from './cells.js'
 
 export const SHEET_EXPENSE = 'Spend'
 export const SHEET_INCOME = 'Income'
@@ -120,8 +121,7 @@ function num(v) {
   return Number.isFinite(n) ? n : 0
 }
 
-function blankOrNum(v) {
-  const n = num(v)
+function blankOrNum(n) {
   return n === 0 ? '' : n
 }
 
@@ -1190,17 +1190,13 @@ export async function addExpense(auth, spreadsheetId, payload) {
   const dateObj = parseISODate(payload.date)
   assertNotFutureDate(payload.date)
 
-  await ensureMonthBanner(auth, spreadsheetId, dateObj)
-
   const cats = payload.categories || {}
-  const total = EXPENSE_CATEGORIES.reduce((s, k) => s + num(cats[k]), 0)
+  const amounts = EXPENSE_CATEGORIES.map((k) => parseAmount(cats[k], k))
+  const total = Math.round(amounts.reduce((s, n) => s + n, 0) * 100) / 100
   const dateFormula = `=DATE(${dateObj.getFullYear()},${dateObj.getMonth() + 1},${dateObj.getDate()})`
-  const values = [
-    dateFormula,
-    total || '',
-    ...EXPENSE_CATEGORIES.map((k) => blankOrNum(cats[k])),
-    payload.note || '',
-  ]
+  const values = [dateFormula, total || '', ...amounts.map(blankOrNum), textCell(payload.note)]
+
+  await ensureMonthBanner(auth, spreadsheetId, dateObj)
   // Re-read after banner write so we append after the last real row (never into the blank gap)
   const rows = await readSheetValues(auth, spreadsheetId, SHEET_EXPENSE)
   const found = findLastRowForDate(rows, dateObj)
@@ -1225,15 +1221,15 @@ export async function addExpense(auth, spreadsheetId, payload) {
 export async function addIncome(auth, spreadsheetId, payload) {
   const dateObj = parseISODate(payload.date)
   assertNotFutureDate(payload.date)
-  const you = num(payload.you ?? payload.kalash)
-  const partner = num(payload.partner ?? payload.mummy)
-  const total = you + partner
+  const you = parseAmount(payload.you ?? payload.kalash, 'Your income')
+  const partner = parseAmount(payload.partner ?? payload.mummy, 'Partner income')
+  const total = Math.round((you + partner) * 100) / 100
   const values = [
     `=DATE(${dateObj.getFullYear()},${dateObj.getMonth() + 1},${dateObj.getDate()})`,
     blankOrNum(you),
     blankOrNum(partner),
     total || '',
-    payload.source || '',
+    textCell(payload.source),
   ]
   const rows = await readSheetValues(auth, spreadsheetId, SHEET_INCOME)
   const found = findLastRowForDate(rows, dateObj)
@@ -1257,11 +1253,11 @@ export async function addIncome(auth, spreadsheetId, payload) {
 export async function addCreditCard(auth, spreadsheetId, payload) {
   const dateObj = parseISODate(payload.date)
   assertNotFutureDate(payload.date)
-  const total = num(payload.total)
+  const total = parseAmount(payload.total, 'Credit card total')
   const values = [
     `=DATE(${dateObj.getFullYear()},${dateObj.getMonth() + 1},${dateObj.getDate()})`,
     blankOrNum(total),
-    payload.items || '',
+    textCell(payload.items),
   ]
   const rows = await readSheetValues(auth, spreadsheetId, SHEET_CC)
   const found = findLastRowForDate(rows, dateObj)
